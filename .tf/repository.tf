@@ -3,40 +3,37 @@ import {
   to = github_repository.this
 }
 resource "github_repository" "this" {
-  name        = "geulbus"
-  description = "날개셋(nalgaeset) 입력 설정과 호환되는 순수 Rust ibus 한글 입력기 (WIP)"
-  visibility  = "public"
-
-  has_issues      = true
-  has_projects    = true
-  has_wiki        = true
-  has_discussions = false
-  has_downloads   = true
-  is_template     = false
-
-  allow_auto_merge            = false
-  allow_merge_commit          = true
-  allow_rebase_merge          = true
+  # Only the squash title and message are set: GitHub drops them for disallowed merge methods.
+  allow_auto_merge            = true
+  allow_merge_commit          = false
+  allow_rebase_merge          = false
   allow_squash_merge          = true
-  allow_update_branch         = false
-  merge_commit_title          = "MERGE_MESSAGE"
-  merge_commit_message        = "PR_TITLE"
-  squash_merge_commit_title   = "COMMIT_OR_PR_TITLE"
-  squash_merge_commit_message = "COMMIT_MESSAGES"
-  delete_branch_on_merge      = false
-
-  auto_init                   = false
+  allow_update_branch         = true
   archived                    = false
   archive_on_destroy          = true
-  web_commit_signoff_required = false
+  auto_init                   = false
+  delete_branch_on_merge      = true
+  description                 = "날개셋(nalgaeset) 입력 설정과 호환되는 순수 Rust ibus 한글 입력기 (WIP)"
+  has_discussions             = false
+  has_issues                  = true
+  has_projects                = false
+  has_wiki                    = false
+  name                        = "geulbus"
+  squash_merge_commit_message = "PR_BODY"
+  squash_merge_commit_title   = "PR_TITLE"
   topics                      = []
+  visibility                  = "public"
+  web_commit_signoff_required = false
 
-  security_and_analysis {
-    secret_scanning {
-      status = "disabled"
-    }
-    secret_scanning_push_protection {
-      status = "disabled"
+  dynamic "security_and_analysis" {
+    for_each = var.github_actions ? [] : [true]
+    content {
+      secret_scanning {
+        status = "enabled"
+      }
+      secret_scanning_push_protection {
+        status = "enabled"
+      }
     }
   }
 
@@ -44,7 +41,8 @@ resource "github_repository" "this" {
     ignore_changes = [
       # Cannot be imported
       archive_on_destroy,
-      # Deprecated
+      # Not a repository setting at all -- a deprecated provider flag about how to read one --
+      # so an imported resource never carries it and every plan would show it being set.
       ignore_vulnerability_alerts_during_read,
     ]
   }
