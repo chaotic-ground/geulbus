@@ -22,23 +22,25 @@ pub const IBUS_ATTR_TYPE_BACKGROUND: u32 = 3;
 /// 밑줄 스타일.
 pub const IBUS_ATTR_UNDERLINE_SINGLE: u32 = 1;
 
-fn empty_attachments() -> HashMap<String, Value<'static>> {
+/// IBus 직렬화 타입 헤더의 부속물 dict(`a{sv}`). 늘 비어 있다.
+pub(crate) fn empty_attachments() -> HashMap<String, Value<'static>> {
     HashMap::new()
+}
+
+/// 주어진 속성 배열을 담은 IBusText. 시그니처 `(sa{sv}sv)`.
+fn ibus_text_with_attrs(text: String, attrs: Vec<Value<'static>>) -> Value<'static> {
+    let attr_list = Structure::from(("IBusAttrList", empty_attachments(), attrs));
+    Value::new(Structure::from((
+        "IBusText",
+        empty_attachments(),
+        text,
+        Value::new(attr_list),
+    )))
 }
 
 /// 속성 없는 IBusText. 시그니처 `(sa{sv}sv)`.
 pub fn make_ibus_text(text: impl Into<String>) -> Value<'static> {
-    let attr_list = Structure::from((
-        "IBusAttrList",
-        empty_attachments(),
-        Vec::<Value<'static>>::new(), // av = []
-    ));
-    Value::new(Structure::from((
-        "IBusText",
-        empty_attachments(),
-        text.into(),
-        Value::new(attr_list),
-    )))
+    ibus_text_with_attrs(text.into(), Vec::new())
 }
 
 /// 직렬화된 IBusAttribute 하나. 시그니처 `(sa{sv}uuuu)`.
@@ -69,14 +71,7 @@ pub fn make_preedit_text(text: impl Into<String>) -> Value<'static> {
         Vec::new()
     };
 
-    let attr_list = Structure::from(("IBusAttrList", empty_attachments(), attrs));
-
-    Value::new(Structure::from((
-        "IBusText",
-        empty_attachments(),
-        text,
-        Value::new(attr_list),
-    )))
+    ibus_text_with_attrs(text, attrs)
 }
 
 #[cfg(test)]
@@ -96,5 +91,12 @@ mod tests {
         assert_eq!(v.value_signature().to_string(), "(sa{sv}sv)");
         let empty = make_preedit_text("");
         assert_eq!(empty.value_signature().to_string(), "(sa{sv}sv)");
+    }
+
+    #[test]
+    fn empty_preedit_is_plain_text() {
+        // 빈 preedit 에는 밑줄 속성이 없으므로 속성 없는 IBusText 와 같다.
+        assert_eq!(make_preedit_text(""), make_ibus_text(""));
+        assert_ne!(make_preedit_text("가"), make_ibus_text("가"));
     }
 }

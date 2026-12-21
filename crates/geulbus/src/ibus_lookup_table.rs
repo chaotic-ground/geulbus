@@ -10,11 +10,9 @@
 //! 주의: candidates/labels 는 `av`(variant 배열)여야 한다 — `a(...)` 로 보내면
 //! 데몬이 죽는다(ibus#2611).
 
-use std::collections::HashMap;
-
 use zbus::zvariant::{StructureBuilder, Value};
 
-use crate::ibus_text::make_ibus_text;
+use crate::ibus_text::{empty_attachments, make_ibus_text};
 
 /// 한 페이지 후보 수. MS IME/ibus-hangul 과 같은 9.
 pub const PAGE_SIZE: u32 = 9;
@@ -35,7 +33,7 @@ pub fn make_lookup_table(candidates: &[String], cursor: u32, page_size: u32) -> 
         .collect();
     let s = StructureBuilder::new()
         .add_field("IBusLookupTable".to_string())
-        .add_field(HashMap::<String, Value<'static>>::new())
+        .add_field(empty_attachments())
         .add_field(page_size) // page_size (u)
         .add_field(cursor) // cursor_pos (u)
         .add_field(true) // cursor_visible (b)

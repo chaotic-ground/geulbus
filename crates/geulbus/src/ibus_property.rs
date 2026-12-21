@@ -9,24 +9,18 @@
 //!   icon, tooltip(IBusText), sensitive, visible, state, sub_props(IBusPropList), symbol(IBusText)
 //! - `IBusPropList : (sa{sv}av)`  name, attach, 속성 variant 배열
 
-use std::collections::HashMap;
-
 use zbus::zvariant::{StructureBuilder, Value};
 
-use crate::ibus_text::make_ibus_text;
+use crate::ibus_text::{empty_attachments, make_ibus_text};
 
 const PROP_TYPE_NORMAL: u32 = 0;
 const PROP_STATE_UNCHECKED: u32 = 0;
-
-fn empty_attach() -> HashMap<String, Value<'static>> {
-    HashMap::new()
-}
 
 /// 빈 IBusPropList: `(sa{sv}av)`
 fn empty_prop_list() -> Value<'static> {
     let s = StructureBuilder::new()
         .add_field("IBusPropList".to_string())
-        .add_field(empty_attach())
+        .add_field(empty_attachments())
         .add_field(Vec::<Value<'static>>::new())
         .build()
         .expect("valid ibus structure");
@@ -38,7 +32,7 @@ fn empty_prop_list() -> Value<'static> {
 pub fn make_input_mode_property(symbol: &str, label: &str) -> Value<'static> {
     let s = StructureBuilder::new()
         .add_field("IBusProperty".to_string())
-        .add_field(empty_attach())
+        .add_field(empty_attachments())
         .add_field("InputMode".to_string()) // key (s)
         .add_field(PROP_TYPE_NORMAL) // type (u)
         .add_field(make_ibus_text(label.to_string())) // label (v: IBusText)
@@ -59,7 +53,7 @@ pub fn make_prop_list(symbol: &str, label: &str) -> Value<'static> {
     let prop = make_input_mode_property(symbol, label);
     let s = StructureBuilder::new()
         .add_field("IBusPropList".to_string())
-        .add_field(empty_attach())
+        .add_field(empty_attachments())
         .add_field(vec![prop])
         .build()
         .expect("valid ibus structure");
